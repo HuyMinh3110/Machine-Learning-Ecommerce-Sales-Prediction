@@ -1,0 +1,24 @@
+# 1. Bỏ qua toàn bộ dữ liệu thô và file CSV/Excel
+data/
+*.csv
+*.xlsx
+*.parquet
+
+# 2. Bỏ qua file rác Jupyter Notebook & Python cache
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 3. Bỏ qua môi trường ảo (Virtual Environment)
+.venv/
+venv/
+ENV/
+env/
+
+# 4. Bỏ qua file hệ thống (Windows/Mac)
+.DS_Store
+Thumbs.db
+
+# 5. Bỏ qua file cấu hình môi trường / Secret keys
+.env

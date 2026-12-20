@@ -22,3 +22,8 @@ Thumbs.db
 
 # 5. Bỏ qua file cấu hình môi trường / Secret keys
 .env
+
+# 6. Bỏ qua mô hình đã huấn luyện và file dự đoán (sinh lại bằng cách chạy notebook)
+models/
+*.pkl
+submissions/

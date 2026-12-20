@@ -156,4 +156,3 @@ LightGBM tốt hơn Ridge trên cả 4 chỉ số, RMSLE giảm khoảng 21%.
 * **Mô hình dự đoán tập Test chỉ học trên tập Train**: Chưa huấn luyện lại trên Train cộng Validation trước khi dự đoán Test, nên chưa tận dụng 16 ngày dữ liệu mới nhất.
 * **Độ trễ tối thiểu 16 ngày**: Đảm bảo không rò rỉ dữ liệu nhưng bỏ qua thông tin của 15 ngày gần nhất, vốn thường có giá trị dự báo cao.
 * **Ngày lễ đơn giản hóa**: Chỉ dùng một cờ `is_holiday` theo ngày, chưa phân biệt ngày lễ quốc gia, vùng hay địa phương và chưa khớp theo thành phố của cửa hàng.
-* **Chưa nộp lên Kaggle**: File `submission.csv` đã đúng định dạng nhưng chưa có điểm số chính thức trên bảng xếp hạng.

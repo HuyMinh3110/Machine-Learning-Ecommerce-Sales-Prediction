@@ -8,7 +8,7 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
 [Raw Data (7 CSVs)] ── Cell 1: Đọc và giải thích dữ liệu, khai báo cấu hình (DATA_DIR, MODEL_DIR, FORCE_RETRAIN)
        │
        ▼
-[1. Time-Series Data Split] ── Cell 2: Chốt mốc T = 2017-07-31 (Train / Validation)
+[1. Time-Series Data Split] ── Cell 2: Tách Train / Validation / Test từ train.csv, cả 3 tập đều có sales
        │
        ├──► [2. EDA (Train set only)] ── Cell 3
        │
@@ -29,17 +29,18 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
 [7. Explainability] ── Cell 8: Feature Importance
        │
        ▼
-[8. Test Prediction] ── Cell 9: Dự đoán tập Test, xuất submission.csv
+[8. Evaluation] ── Cell 9: So sánh dự đoán với sales thật trên Validation, rồi trên Test
 ```
 
 ---
 
 ## 2. Chiến lược Chia Dữ liệu (Time-Series Split Strategy)
 * Không sử dụng Random Split (`train_test_split` ngẫu nhiên).
-* Chọn mốc thời gian $T$ = 2017-07-31 cắt theo chuỗi thời gian thực tế:
-  * **Train Set**: Toàn bộ dữ liệu trước ngày $T$ (2013-01-01 đến 2017-07-30).
-  * **Validation Set**: 16 ngày liền kề sau ngày $T$ (2017-07-31 đến 2017-08-15), dùng để đánh giá và so sánh mô hình. Độ dài 16 ngày bằng đúng khung dự báo của tập Test.
-  * **Test Set**: Khung thời gian dự báo tương lai (2017-08-16 đến 2017-08-31), không có doanh số thực tế.
+* Bài lab lấy cả 3 tập từ `train.csv`, vì file này có `sales` thật. Vẫn giữ cửa sổ 16 ngày, nhưng lùi Train và Validation thêm 16 ngày so với cách chia kiểu cuộc thi:
+  * **Train Set**: 2013-01-01 đến 2017-07-14.
+  * **Validation Set**: 16 ngày (2017-07-15 đến 2017-07-30), dùng để tinh chỉnh siêu tham số và chọn mô hình.
+  * **Test Set**: 16 ngày cuối (2017-07-31 đến 2017-08-15), dùng một lần để so dự đoán với `sales` thật.
+* `test.csv` của Kaggle (2017-08-16 đến 2017-08-31) không có `sales`, chỉ được đọc ở Cell 1 để giải thích dữ liệu gốc, không dùng để chấm điểm lab.
 
 ---
 
@@ -47,8 +48,8 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
 * **Đặc trưng lịch**: `year`, `month`, `day`, `dayofweek`, `is_weekend`.
 * **Lag features**: doanh số của cùng cửa hàng, cùng danh mục cách đây 16, 21 và 28 ngày.
 * **Rolling windows**: trung bình doanh số 7, 14, 28 ngày, tính trên chuỗi đã lùi 16 ngày.
-* **Giao dịch**: số giao dịch của cửa hàng cách đây 16 ngày (`transactions_lag_16`). Không dùng số giao dịch cùng ngày vì `transactions.csv` chỉ có dữ liệu đến 2017-08-15, không phủ giai đoạn Test.
-* **Vì sao độ trễ tối thiểu là 16 ngày**: tập Test cần dự báo liền 16 ngày mà không biết doanh số thực tế. Ngày cuối của Test (2017-08-31) chỉ nhìn thấy doanh số đến 2017-08-15. Nếu dùng lag 1 hoặc lag 7, kết quả Validation sẽ tốt giả nhưng không áp dụng được cho Test (rò rỉ dữ liệu). Với Validation, lag 16 chỉ trỏ về dữ liệu thuộc tập Train.
+* **Giao dịch**: số giao dịch của cửa hàng cách đây 16 ngày (`transactions_lag_16`). Không dùng số giao dịch cùng ngày vì lúc dự báo liền 16 ngày thì chưa biết giao dịch của các ngày đang dự báo.
+* **Vì sao độ trễ tối thiểu là 16 ngày**: mỗi cửa sổ Validation và Test đều dự báo liền 16 ngày. `sales` thật chỉ dùng sau khi dự đoán để so sánh. Nếu dùng lag 1 hoặc lag 7, mô hình sẽ nhìn thấy doanh số bên trong cửa sổ đang dự báo. Với Validation, lag 16 chỉ trỏ về Train. Với Test, lag 16 chỉ trỏ về Train hoặc Validation.
 * Doanh số và số giao dịch quá khứ được đưa về thang `log1p`, cùng thang với biến mục tiêu.
 
 ---
@@ -58,26 +59,26 @@ Cả 2 mô hình được huấn luyện trên `log1p(sales)` để tối ưu tr
 1. **Baseline Model**: Ridge Regression (`alpha=1.0`), kèm `StandardScaler` trong cùng pipeline. Mô hình tuyến tính đơn giản, làm mốc so sánh.
 2. **Advanced Model**: LightGBM Regressor, phương pháp Ensemble kiểu Boosting (nhiều cây quyết định xây nối tiếp, cây sau học phần sai số còn lại của các cây trước).
 3. **Tinh chỉnh siêu tham số**: Thử 4 tổ hợp `learning_rate` ∈ {0.05, 0.1} x `num_leaves` ∈ {31, 63}, giữ cố định `n_estimators=300`, `max_depth=10`; chọn tổ hợp có RMSLE thấp nhất trên Validation.
-4. **So sánh**: Đặt 2 mô hình trên cùng tập Validation, so sánh RMSLE, RMSE, MAE và $R^2$.
+4. **So sánh**: Chọn mô hình trên Validation. Cell 9 đặt dự đoán cạnh `sales` thật trên Validation, rồi trên Test, bằng bảng chỉ số và biểu đồ.
 5. **Tham số và siêu tham số**: Siêu tham số do người dùng đặt trước khi huấn luyện (`alpha`, `learning_rate`, `num_leaves`, `n_estimators`, `max_depth`); tham số mô hình do mô hình tự học khi `fit` (hệ số `coef_`, `intercept_` của Ridge; ngưỡng chia nhánh và giá trị lá của từng cây LightGBM).
 
 ---
 
 ## 5. Lưu trữ và Tái sử dụng Mô hình
-* Cell 7 lưu bằng `joblib` vào `models/`: `ridge_baseline.pkl`, `lgbm_store_sales.pkl`, `ordinal_encoder.pkl` (bộ mã hóa, `cat_cols`, `feature_cols`), `lgbm_tuning_results.pkl`.
+* Cell 7 lưu bằng `joblib` vào `models/`: `ridge_baseline.pkl`, `lgbm_store_sales.pkl`, `ordinal_encoder.pkl` (bộ mã hóa, `cat_cols`, `feature_cols`, mốc `val_start` và `test_start`), `lgbm_tuning_results.pkl`.
 * Cờ `FORCE_RETRAIN` ở Cell 1 điều khiển Cell 6:
   * Chưa có đủ file: huấn luyện và lưu.
   * Có đủ file, `FORCE_RETRAIN = False`: nạp từ file, không huấn luyện, không ghi đè.
   * `FORCE_RETRAIN = True`: huấn luyện lại và ghi đè.
-* Trước khi dùng mô hình đã nạp, notebook so sánh `feature_cols` và danh mục mã hóa đã lưu với dữ liệu hiện tại; nếu khác nhau thì tự huấn luyện lại.
+* Trước khi dùng mô hình đã nạp, notebook so sánh `feature_cols`, danh mục mã hóa và mốc chia tập đã lưu với dữ liệu hiện tại; nếu khác nhau thì tự huấn luyện lại.
 
 ---
 
 ## 6. Rủi ro Kỹ thuật & Cách Giảm thiểu
 | Rủi ro | Ảnh hưởng | Cách giảm thiểu trong dự án |
 |---|---|---|
-| Rò rỉ dữ liệu qua thời gian | Kết quả Validation tốt giả, không dùng được cho Test | Tách Train/Validation theo mốc $T$ trước EDA; bộ mã hóa và chuẩn hóa chỉ `fit` trên Train; mọi đặc trưng doanh số quá khứ lùi tối thiểu 16 ngày |
-| Dữ liệu ngoại sinh không phủ giai đoạn Test | Thiếu giá trị đặc trưng khi dự báo | Giá dầu được điền khuyết trên lịch ngày liên tục; `transactions.csv` chỉ dùng dạng lùi 16 ngày |
+| Rò rỉ dữ liệu qua thời gian | Kết quả Validation hoặc Test tốt giả | Tách Train/Validation/Test theo thời gian trước EDA; bộ mã hóa và chuẩn hóa chỉ `fit` trên Train; mọi đặc trưng doanh số quá khứ lùi tối thiểu 16 ngày; `sales` của Test chỉ dùng sau khi dự đoán |
+| Dữ liệu ngoại sinh không phủ cửa sổ dự báo | Thiếu giá trị đặc trưng khi dự báo | Giá dầu được điền khuyết trên lịch ngày liên tục; `transactions.csv` chỉ dùng dạng lùi 16 ngày |
 | Thiếu ngày trong chuỗi (không có dữ liệu ngày 25/12) | `shift` theo dòng có thể lệch ngày | Thiếu ngày chỉ làm độ trễ thực tế dài hơn 16 ngày, không bao giờ ngắn hơn, nên không gây rò rỉ |
 | Phân phối doanh số lệch mạnh, nhiều giá trị 0 | Mô hình tuyến tính ngoại suy sai, sai số lớn ở danh mục bán chạy | Huấn luyện trên `log1p(sales)`; đặc trưng doanh số quá khứ cũng đưa về thang `log1p`; giữ `sales = 0` là giá trị hợp lệ |
 | Mô hình đã lưu không còn khớp với đặc trưng sau khi sửa code | Dự đoán sai hoặc lỗi khi nạp | Lưu kèm `feature_cols` và bộ mã hóa; tự huấn luyện lại khi phát hiện khác biệt |
@@ -97,7 +98,7 @@ Cả 2 mô hình được huấn luyện trên `log1p(sales)` để tối ưu tr
 ├── notebooks/                 # Jupyter Notebooks thực nghiệm
 │   └── 01_store_sales_pipeline.ipynb
 ├── models/                    # 2 mô hình, bộ mã hóa, kết quả tinh chỉnh (Được thêm vào .gitignore)
-├── submissions/               # File dự đoán tập Test (Được thêm vào .gitignore)
+├── submissions/               # Không còn dùng trong bài lab (Được thêm vào .gitignore)
 ├── .gitignore
 ├── README.md
 └── requirements.txt

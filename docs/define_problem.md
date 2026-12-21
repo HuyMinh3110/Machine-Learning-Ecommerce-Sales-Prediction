@@ -15,6 +15,7 @@
   * Các biến vĩ mô & Sự kiện (`oil` - giá dầu, `holidays_events` - ngày lễ/sự kiện).
   * Lịch sử doanh số và số giao dịch (`transactions`) của chính cửa hàng/danh mục, lùi tối thiểu 16 ngày so với ngày cần dự báo.
 * **Đầu ra (Target Variable `y`)**: `sales` (Doanh số bán ra - biến số liên tục / Numerical Variable).
+* **Chia tập cho bài lab**: Train, Validation và Test đều lấy từ `train.csv`, nên cả 3 tập đều có `sales` thật. `test.csv` của cuộc thi Kaggle không có đáp án, không dùng để chấm điểm lab.
 
 ---
 
@@ -28,6 +29,6 @@
 ---
 
 ## 4. Ràng buộc Kỹ thuật
-* **Chống rò rỉ dữ liệu (Data Leakage)**: Bắt buộc chia tập dữ liệu Train/Validation theo mốc thời gian ($T$) **TRƯỚC** khi tiến hành EDA và Preprocessing.
+* **Chống rò rỉ dữ liệu (Data Leakage)**: Bắt buộc chia Train/Validation/Test theo mốc thời gian **TRƯỚC** khi tiến hành EDA và Preprocessing. `sales` của Validation và Test chỉ dùng để chấm điểm sau khi dự đoán.
 * **Quy tắc Fit/Transform**: Mọi phép chuẩn hóa (`Scaler`, `Encoder`, `Imputer`) chỉ được `fit` trên tập Train, sau đó áp dụng `transform` sang tập Validation và Test.
 * **Phân biệt Zero và Null**: Giá trị `sales = 0` được tính là dữ liệu bán hàng hợp lệ (ngày đó không bán được hàng), không xử lý như giá trị thiếu (`Null/Missing`).

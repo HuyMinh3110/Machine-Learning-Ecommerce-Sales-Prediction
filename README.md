@@ -22,7 +22,7 @@ Machine-Learning-Ecommerce-Sales-Prediction/
 ├── notebooks/                 # Jupyter Notebooks thực nghiệm
 │   └── 01_store_sales_pipeline.ipynb
 ├── models/                    # 2 mô hình, bộ mã hóa và kết quả tinh chỉnh (.pkl), sinh ra khi chạy notebook (Đã bị .gitignore bỏ qua)
-├── submissions/               # File dự đoán tập Test theo định dạng Kaggle, sinh ra khi chạy notebook (Đã bị .gitignore bỏ qua)
+├── submissions/               # Không còn dùng trong bài lab; giữ trong .gitignore nếu còn file cũ
 ├── .gitignore                 # File bỏ qua dữ liệu nặng & file rác
 ├── README.md                  # Hướng dẫn & Báo cáo tổng quan dự án
 └── requirements.txt           # Danh sách thư viện cần thiết
@@ -87,9 +87,8 @@ jupyter notebook
 Lần chạy đầu tiên, notebook huấn luyện và sinh ra:
 * `models/ridge_baseline.pkl`: mô hình cơ sở Ridge.
 * `models/lgbm_store_sales.pkl`: mô hình nâng cao LightGBM (bộ siêu tham số tốt nhất sau tinh chỉnh).
-* `models/ordinal_encoder.pkl`: bộ mã hóa biến phân loại và danh sách đặc trưng dùng khi huấn luyện.
+* `models/ordinal_encoder.pkl`: bộ mã hóa biến phân loại, danh sách đặc trưng và mốc chia Train / Validation / Test.
 * `models/lgbm_tuning_results.pkl`: bảng kết quả tinh chỉnh siêu tham số LightGBM.
-* `submissions/submission.csv`: dự đoán 16 ngày của tập Test theo định dạng `sample_submission.csv`.
 
 Việc huấn luyện hay nạp lại được điều khiển bằng cờ `FORCE_RETRAIN` ở Cell 1:
 
@@ -99,14 +98,14 @@ Việc huấn luyện hay nạp lại được điều khiển bằng cờ `FORC
 | Có | `False` (mặc định) | Nạp 2 mô hình từ file, không huấn luyện, không ghi đè |
 | Có | `True` | Huấn luyện lại và ghi đè file cũ |
 
-Khi nạp, notebook tự kiểm tra danh sách đặc trưng và cách mã hóa đã lưu có khớp với dữ liệu hiện tại không; nếu không khớp sẽ tự huấn luyện lại. Khi demo chỉ cần để `FORCE_RETRAIN = False` và chọn **Run All** (khoảng 12 giây, so với khoảng 50 giây khi huấn luyện).
+Khi nạp, notebook tự kiểm tra danh sách đặc trưng, cách mã hóa và mốc chia tập đã lưu có khớp với dữ liệu hiện tại không; nếu không khớp sẽ tự huấn luyện lại. Khi demo chỉ cần để `FORCE_RETRAIN = False` và chọn **Run All**.
 
 Lưu ý: mô hình dự đoán trên thang `log1p(sales)`, nên kết quả phải đổi ngược bằng `expm1` (hàm `predict_sales` trong Cell 6 đã làm việc này). Máy mới clone repo về chưa có thư mục `models/`, nên lần chạy đầu sẽ tự huấn luyện.
 
 ---
 
 ## 4. Quy Trình Kỹ Thuật (ML Pipeline)
-* **Time-Series Split**: Chốt mốc $T$ = 2017-07-31, lấy 16 ngày cuối (2017-07-31 đến 2017-08-15) làm Validation **trước khi EDA & Preprocessing** để chống **Data Leakage**.
+* **Time-Series Split**: Tách từ `train.csv` **trước khi EDA & Preprocessing**. Train đến 2017-07-14, Validation 16 ngày (2017-07-15 đến 2017-07-30), Test 16 ngày cuối (2017-07-31 đến 2017-08-15). Cả 3 tập đều có `sales` thật. Không dùng `test.csv` Kaggle để chấm điểm vì file đó không có đáp án.
 * **Fit/Transform strict rule**: `OrdinalEncoder` và `StandardScaler` (trong pipeline của Ridge) chỉ `fit` trên tập Train và `transform` sang Validation/Test.
 * **Gộp dữ liệu**: Thông tin cửa hàng (`stores.csv`), giá dầu (`oil.csv`, tự động tìm tên cột, điền khuyết bằng `.ffill().bfill()` trên lịch ngày liên tục) và cờ ngày lễ (`holidays_events.csv`).
 * **Feature Engineering**:
@@ -114,7 +113,7 @@ Lưu ý: mô hình dự đoán trên thang `log1p(sales)`, nên kết quả ph�
   * Đặc trưng độ trễ (Lag): doanh số cùng cửa hàng, cùng danh mục cách đây 16, 21, 28 ngày.
   * Trung bình trượt (Rolling): trung bình 7, 14, 28 ngày tính trên chuỗi doanh số đã lùi 16 ngày.
   * Số giao dịch của cửa hàng cách đây 16 ngày (`transactions_lag_16`).
-  * Mọi đặc trưng doanh số quá khứ lùi **tối thiểu 16 ngày** vì tập Test cần dự báo liền 16 ngày mà không có doanh số thực tế.
+  * Mọi đặc trưng doanh số quá khứ lùi **tối thiểu 16 ngày** vì mỗi cửa sổ Validation/Test cần dự báo liền 16 ngày. `sales` thật của Test chỉ dùng sau khi dự đoán để so sánh, không dùng làm đặc trưng của chính ngày đang dự báo.
 * **Biến mục tiêu**: Huấn luyện trên `log1p(sales)` để tối ưu trực tiếp RMSLE, đổi ngược bằng `expm1` khi dự đoán.
 * **Mô hình thực nghiệm**:
   * Mô hình cơ sở (Baseline): Ridge Regression, siêu tham số `alpha = 1.0`, kèm `StandardScaler`.
@@ -128,31 +127,38 @@ Lưu ý: mô hình dự đoán trên thang `log1p(sales)`, nên kết quả ph�
 * **RMSLE (Root Mean Squared Logarithmic Error)** - Metric chính. Phù hợp với bài toán doanh số vì đo sai số theo tỷ lệ (doanh số các danh mục chênh nhau rất lớn) và phạt dự đoán thấp hơn thực tế nặng hơn, đồng thời là thước đo chuẩn của cuộc thi Kaggle Store Sales.
 * **RMSE**, **MAE** và **$R^2$** - Metric bổ trợ, tính trên thang doanh số gốc.
 
-## 6. Kết Quả Trên Tập Validation
+## 6. Kết Quả Đánh Giá
 
-Tinh chỉnh siêu tham số LightGBM (`n_estimators = 300`, `max_depth = 10`):
+Tinh chỉnh siêu tham số LightGBM trên Validation (`n_estimators = 300`, `max_depth = 10`):
 
 | `learning_rate` | `num_leaves` | RMSLE Validation |
 |---|---|---|
-| 0.05 | 31 | 0.4304 |
-| 0.05 | 63 | 0.4254 |
-| **0.10** | **31** | **0.4244** |
-| 0.10 | 63 | 0.4348 |
+| 0.05 | 31 | 0.4099 |
+| 0.05 | 63 | 0.4052 |
+| 0.10 | 31 | 0.4062 |
+| **0.10** | **63** | **0.4020** |
 
-So sánh mô hình cơ sở với mô hình nâng cao:
+So sánh trên Validation, dùng để chọn mô hình:
 
 | Mô hình | RMSLE | RMSE | MAE | $R^2$ |
 |---|---|---|---|---|
-| Cơ sở (Ridge) | 0.5396 | 380.40 | 86.93 | 0.9071 |
-| Nâng cao (LightGBM) | 0.4244 | 256.23 | 75.19 | 0.9579 |
+| Cơ sở (Ridge) | 0.4472 | 493.03 | 103.99 | 0.8620 |
+| Nâng cao (LightGBM) | 0.4020 | 240.16 | 64.97 | 0.9672 |
 
-LightGBM tốt hơn Ridge trên cả 4 chỉ số, RMSLE giảm khoảng 21%.
+So sánh cuối trên Test, đối chiếu dự đoán với `sales` thật:
+
+| Mô hình | RMSLE | RMSE | MAE | $R^2$ |
+|---|---|---|---|---|
+| Cơ sở (Ridge) | 0.5397 | 384.32 | 87.24 | 0.9052 |
+| Nâng cao (LightGBM) | 0.4308 | 259.00 | 74.59 | 0.9570 |
+
+LightGBM tốt hơn Ridge trên cả Validation và Test. Cell 9 vẽ biểu đồ dự đoán so với thực tế cho Validation trước, rồi cho Test.
 
 ---
 
 ## 7. Hạn Chế
-* **Tinh chỉnh và đánh giá trên cùng tập Validation**: Bộ siêu tham số được chọn theo RMSLE trên Validation, nên kết quả LightGBM trên Validation có phần lạc quan. Chưa có tập kiểm tra độc lập thứ ba hoặc kiểm định chéo theo thời gian (time-series cross-validation).
+* **Tập Test chỉ dùng để chấm điểm cuối**: Siêu tham số vẫn được chọn theo RMSLE trên Validation. Kết quả Test độc lập hơn Validation, nhưng chưa dùng time-series cross-validation.
 * **Lưới tinh chỉnh nhỏ**: Chỉ thử 4 tổ hợp siêu tham số để giữ thời gian chạy ngắn, chưa dùng early stopping hay tìm kiếm rộng hơn.
-* **Mô hình dự đoán tập Test chỉ học trên tập Train**: Chưa huấn luyện lại trên Train cộng Validation trước khi dự đoán Test, nên chưa tận dụng 16 ngày dữ liệu mới nhất.
+* **Mô hình dự đoán tập Test chỉ học trên tập Train**: Chưa huấn luyện lại trên Train cộng Validation trước khi dự đoán Test.
 * **Độ trễ tối thiểu 16 ngày**: Đảm bảo không rò rỉ dữ liệu nhưng bỏ qua thông tin của 15 ngày gần nhất, vốn thường có giá trị dự báo cao.
 * **Ngày lễ đơn giản hóa**: Chỉ dùng một cờ `is_holiday` theo ngày, chưa phân biệt ngày lễ quốc gia, vùng hay địa phương và chưa khớp theo thành phố của cửa hàng.

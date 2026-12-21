@@ -15,7 +15,7 @@
 ---
 
 ## 3. Student contribution (Đóng góp thực tế của sinh viên)
-* **Kiểm soát kiến trúc Machine Learning và chống Data Leakage:** Trực tiếp yêu cầu và kiểm soát việc chốt mốc thời gian `T = 2017-07-31` để tách tập Validation (16 ngày cuối, từ 2017-07-31 đến 2017-08-15) ngay ở Cell 2, trước mọi bước EDA và tiền xử lý, nhằm tránh hoàn toàn hiện tượng rò rỉ dữ liệu.
+* **Kiểm soát kiến trúc Machine Learning và chống Data Leakage:** Tách Train / Validation / Test từ `train.csv` ngay ở Cell 2, trước mọi bước EDA và tiền xử lý. Cả 3 tập đều có `sales` thật: Train đến 2017-07-14, Validation 2017-07-15 đến 2017-07-30, Test 2017-07-31 đến 2017-08-15.
 * **Kiểm soát quy tắc Fit/Transform:** Yêu cầu bộ mã hóa biến phân loại chỉ được `fit` trên tập Train, sau đó `transform` sang Validation và Test.
 * **Phát hiện và khắc phục lỗi kỹ thuật:** Trực tiếp kiểm thử code trên môi trường local, phát hiện các lỗi phát sinh (lỗi ép kiểu ngày tháng `to_datetime` tại Cell 1, lỗi hardcode tên cột giá dầu tại Cell 4) và yêu cầu sửa sang logic lấy tên cột động.
 * **Tối ưu hóa phục vụ báo cáo và demo:** Đưa thêm thư viện `joblib` vào pipeline để lưu cả 2 mô hình (Ridge và LightGBM) cùng bộ mã hóa ra thư mục `../models/`, và yêu cầu cờ `FORCE_RETRAIN`: đã có mô hình thì nạp lại, chưa có thì huấn luyện, nhờ đó khi báo cáo không cần huấn luyện lại.
@@ -30,7 +30,7 @@
 * Hàm gộp dữ liệu (`merge_data`) nối thông tin cửa hàng (`stores`), giá dầu (`oil`) và ngày lễ (`holidays_events`).
 * Code khởi tạo và huấn luyện 2 mô hình thực nghiệm: **Ridge Regression (Baseline)** và **LightGBM Regressor (Advanced)**.
 * Code tạo đặc trưng độ trễ (`shift`) và trung bình trượt (`rolling`) theo từng chuỗi cửa hàng - danh mục, đặc trưng `transactions_lag_16`.
-* Code tinh chỉnh siêu tham số LightGBM (4 tổ hợp `learning_rate` x `num_leaves`), tính thêm chỉ số $R^2$, cờ `FORCE_RETRAIN` để nạp lại mô hình đã lưu, và bước dự đoán tập Test, xuất `submission.csv`.
+* Code tinh chỉnh siêu tham số LightGBM (4 tổ hợp `learning_rate` x `num_leaves`), tính thêm chỉ số $R^2$, cờ `FORCE_RETRAIN` để nạp lại mô hình đã lưu.
 * Khung các file tài liệu `define_problem.md`, `design.md`, `AI_USAGE.md`.
 
 ### Phần nhóm rà soát và chỉnh sửa (Student Modification)
@@ -43,8 +43,10 @@
 * **Đơn giản hóa mã hóa biến phân loại:** Thay vòng lặp `LabelEncoder` có chỉnh sửa thủ công `classes_` bằng `OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1)`, chỉ `fit` trên tập Train, giúp code dễ giải thích hơn khi vấn đáp.
 * **Bổ sung giải thích dữ liệu và EDA:** In kích thước và vài dòng đầu của 7 bảng dữ liệu ở Cell 1; bổ sung tỷ lệ `sales = 0`, biểu đồ xu hướng doanh số theo ngày và doanh số trung bình theo thứ trong tuần ở Cell 3 (chỉ trên tập Train).
 * **Đồng bộ mã nguồn với tài liệu:** Rà soát để `README.md` và `design.md` mô tả đúng những gì notebook thực sự làm (Lag, Rolling, 2 mô hình, tinh chỉnh, $R^2$, hạn chế và rủi ro kỹ thuật).
-* **Ràng buộc độ trễ tối thiểu 16 ngày cho đặc trưng Lag/Rolling:** Tập Test cần dự báo liền 16 ngày mà không có doanh số thực tế, nên mọi đặc trưng doanh số quá khứ phải lùi ít nhất 16 ngày; loại bỏ lựa chọn lag 1/lag 7 vì gây rò rỉ dữ liệu.
-* **Xử lý `transactions.csv`:** Không dùng số giao dịch cùng ngày vì dữ liệu chỉ có đến 2017-08-15, không phủ giai đoạn Test; chỉ dùng số giao dịch cách đây 16 ngày.
+* **Chia lại tập cho bài lab:** Không dùng `test.csv` Kaggle để chấm điểm vì file đó không có `sales`. Lùi Train và Validation thêm 16 ngày, lấy 16 ngày cuối của `train.csv` làm Test có đáp án.
+* **Ràng buộc độ trễ tối thiểu 16 ngày cho đặc trưng Lag/Rolling:** Mỗi cửa sổ Validation và Test dự báo liền 16 ngày, nên mọi đặc trưng doanh số quá khứ phải lùi ít nhất 16 ngày; `sales` thật chỉ dùng sau khi dự đoán để so sánh.
+* **Xử lý `transactions.csv`:** Không dùng số giao dịch cùng ngày; chỉ dùng số giao dịch cách đây 16 ngày.
+* **Cell 9:** So sánh dự đoán với thực tế trên Validation, rồi trên Test; không xuất `submission.csv`.
 * **Huấn luyện trên `log1p(sales)`:** Đồng bộ biến mục tiêu với metric chính RMSLE; đưa các đặc trưng doanh số quá khứ về cùng thang `log1p` sau khi phát hiện mô hình Ridge ngoại suy sai trên thang gốc.
 * **Lưu kèm bộ mã hóa và danh sách đặc trưng cùng mô hình:** Khi nạp lại, notebook so sánh với dữ liệu hiện tại và tự huấn luyện lại nếu không khớp; thêm `joblib` vào `requirements.txt`.
 * **Chuẩn hóa văn bản:** Loại bỏ 100% Emoji trong mã nguồn, câu lệnh `print()` và chú thích; chuyển toàn bộ chú thích và nội dung in ra màn hình sang tiếng Việt có dấu.
@@ -53,10 +55,10 @@
 
 ## 5. Validation methods (Phương pháp kiểm thử lại kết quả của AI)
 * **Thử nghiệm thực tế trên máy local (Local Execution):** Khởi chạy toàn bộ 9 cell code trong môi trường Python 3.12 (VS Code / Jupyter) trên máy cá nhân, đảm bảo không có cell nào báo lỗi hay treo.
-* **Kiểm tra tính đúng của Time-Series Split:** Đối chiếu output Cell 2 để xác nhận tập Train kết thúc ngày 2017-07-30 và tập Validation gồm đúng 16 ngày (2017-07-31 đến 2017-08-15), không có ngày nào bị chồng lấn.
+* **Kiểm tra tính đúng của Time-Series Split:** Đối chiếu output Cell 2 để xác nhận Train kết thúc ngày 2017-07-14, Validation gồm 16 ngày (2017-07-15 đến 2017-07-30), Test gồm 16 ngày (2017-07-31 đến 2017-08-15), không chồng lấn, cả 3 tập đều có `sales`.
 * **Kiểm tra dữ liệu sau khi gộp:** Xác nhận cột giá dầu không còn giá trị khuyết ở cả 3 tập Train, Validation và Test; xác nhận `sales = 0` được giữ nguyên, không bị xử lý như giá trị thiếu.
 * **Kiểm tra đặc trưng chuỗi thời gian:** Xác nhận tập Validation và Test không còn giá trị khuyết ở các cột lag/rolling, và mọi độ trễ đều lùi tối thiểu 16 ngày.
-* **Kiểm tra logic và chỉ số đánh giá (Metrics Audit):** Kiểm tra tính hợp lý của bảng so sánh (**RMSLE, RMSE, MAE, $R^2$**) giữa Ridge và LightGBM trên tập Validation; LightGBM phải tốt hơn Baseline. Kết quả bất thường (Ridge cho RMSE hàng chục triệu ở lần chạy đầu) được truy nguyên và sửa trước khi chấp nhận.
+* **Kiểm tra logic và chỉ số đánh giá (Metrics Audit):** Kiểm tra bảng so sánh (**RMSLE, RMSE, MAE, $R^2$**) giữa Ridge và LightGBM trên Validation và trên Test; LightGBM phải tốt hơn Baseline. Cell 9 phải có biểu đồ dự đoán so với thực tế cho cả hai tập.
 * **Kiểm tra cơ chế tái sử dụng mô hình:** Chạy thử đủ 3 trường hợp: chưa có thư mục `models/` (tự huấn luyện và lưu), đã có mô hình với `FORCE_RETRAIN = False` (nạp từ file, file không bị ghi đè, bảng so sánh giống hệt lần huấn luyện), và `FORCE_RETRAIN = True` (huấn luyện lại và ghi đè).
-* **Kiểm tra mô hình đã lưu và file dự đoán tập Test:** Nạp lại mô hình từ file `.pkl` và dự đoán thử trên Validation; xác nhận file dự đoán `submission.csv` đủ 28.512 dòng (khớp với số dòng của tập Test và `sample_submission.csv`), không thiếu dự đoán và không có doanh số âm.
-* **Rà soát bảo mật và quy định Git (Security & Compliance Check):** Kiểm tra thư mục Git trước khi commit để đảm bảo không chứa file `.env`, API key, token cá nhân, dữ liệu thô, file mô hình `.pkl` hay file dự đoán (`models/`, `submissions/` đều nằm trong `.gitignore`).
+* **Kiểm tra mô hình đã lưu và đánh giá Test:** Nạp lại mô hình từ file `.pkl` và dự đoán thử trên Validation; xác nhận Cell 9 so sánh được dự đoán với `sales` thật trên Test, không thiếu dự đoán và không có doanh số âm.
+* **Rà soát bảo mật và quy định Git (Security & Compliance Check):** Kiểm tra thư mục Git trước khi commit để đảm bảo không chứa file `.env`, API key, token cá nhân, dữ liệu thô hoặc file mô hình `.pkl` (`models/` nằm trong `.gitignore`).

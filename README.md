@@ -135,33 +135,33 @@ Tinh chỉnh siêu tham số LightGBM trên Validation (`n_estimators = 300`, `m
 
 | `learning_rate` | `num_leaves` | RMSLE Validation |
 |---|---|---|
-| 0.05 | 31 | 0.4099 |
-| 0.05 | 63 | 0.4052 |
+| 0.05 | 31 | 0.4101 |
+| 0.05 | 63 | 0.4058 |
 | 0.10 | 31 | 0.4062 |
-| **0.10** | **63** | **0.4020** |
+| **0.10** | **63** | **0.4026** |
 
 So sánh trên Validation, dùng để chọn mô hình:
 
 | Mô hình | RMSLE | RMSE | MAE | $R^2$ |
 |---|---|---|---|---|
-| Cơ sở (Ridge) | 0.4472 | 493.03 | 103.99 | 0.8620 |
-| Nâng cao (LightGBM) | 0.4020 | 240.16 | 64.97 | 0.9672 |
+| Cơ sở (Ridge) | 0.4472 | 493.06 | 104.04 | 0.8619 |
+| Nâng cao (LightGBM) | 0.4026 | 238.34 | 64.33 | 0.9677 |
 
 So sánh cuối trên Test, đối chiếu dự đoán với `sales` thật:
 
 | Mô hình | RMSLE | RMSE | MAE | $R^2$ |
 |---|---|---|---|---|
-| Cơ sở (Ridge) | 0.5397 | 384.32 | 87.24 | 0.9052 |
-| Nâng cao (LightGBM), học trên Train | 0.4308 | 259.00 | 74.59 | 0.9570 |
-| Nâng cao (LightGBM), học lại trên Train + Validation | 0.4348 | 267.38 | 76.95 | 0.9541 |
+| Cơ sở (Ridge) | 0.5396 | 383.95 | 87.22 | 0.9054 |
+| Nâng cao (LightGBM), học trên Train | 0.4175 | 258.19 | 73.02 | 0.9572 |
+| Nâng cao (LightGBM), học lại trên Train + Validation | 0.4365 | 268.54 | 76.59 | 0.9537 |
 
-LightGBM tốt hơn Ridge trên cả Validation và Test. Học lại trên Train + Validation **không cải thiện** kết quả Test (RMSLE 0.4308 lên 0.4348, tăng khoảng 0.9%). 16 ngày Validation chỉ chiếm khoảng 1% dữ liệu huấn luyện, nên tác động của việc học thêm vốn nhỏ; mức chênh này có thể chỉ là dao động ngẫu nhiên. Notebook giữ cả hai mô hình để báo cáo, không đổi lựa chọn mô hình dựa trên kết quả Test. Cell 10 vẽ biểu đồ dự đoán so với thực tế cho Validation trước, rồi cho Test.
+LightGBM tốt hơn Ridge trên cả Validation và Test. Học lại trên Train + Validation **không cải thiện** kết quả Test (RMSLE 0.4175 lên 0.4365, tăng khoảng 4.6%). 16 ngày Validation chỉ chiếm khoảng 1% dữ liệu huấn luyện, nên tác động của việc học thêm vốn nhỏ; mức chênh này vẫn chỉ đo trên một cửa sổ Test. Notebook giữ cả hai mô hình để báo cáo, không đổi lựa chọn mô hình dựa trên kết quả Test. Cell 6 vẽ biểu đồ dự đoán so với thực tế trên Validation. Cell 10 vẽ biểu đồ tương ứng trên Test.
 
 ---
 
 ## 7. Hạn Chế
 * **Tập Test chỉ dùng để chấm điểm cuối**: Siêu tham số vẫn được chọn theo RMSLE trên Validation. Kết quả Test độc lập hơn Validation, nhưng chưa dùng time-series cross-validation.
 * **Lưới tinh chỉnh nhỏ**: Chỉ thử 4 tổ hợp siêu tham số để giữ thời gian chạy ngắn, chưa dùng early stopping hay tìm kiếm rộng hơn.
-* **Học lại trên Train + Validation chưa có lợi**: Chỉ đo trên một cửa sổ Test 16 ngày, chênh lệch 0.9% có thể do dao động ngẫu nhiên. Cần kiểm định chéo theo thời gian (nhiều cửa sổ) để kết luận chắc chắn.
+* **Học lại trên Train + Validation chưa có lợi**: Chỉ đo trên một cửa sổ Test 16 ngày, RMSLE tăng từ 0.4175 lên 0.4365. Cần kiểm định chéo theo thời gian (nhiều cửa sổ) để kết luận chắc chắn.
 * **Độ trễ tối thiểu 16 ngày**: Đảm bảo không rò rỉ dữ liệu nhưng bỏ qua thông tin của 15 ngày gần nhất, vốn thường có giá trị dự báo cao.
 * **Ngày lễ đơn giản hóa**: Chỉ dùng một cờ `is_holiday` theo ngày, chưa phân biệt ngày lễ quốc gia, vùng hay địa phương và chưa khớp theo thành phố của cửa hàng.

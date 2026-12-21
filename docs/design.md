@@ -20,10 +20,10 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
        │                                       OrdinalEncoder (Fit on Train ──► Transform on Val/Test)
        ▼
 [5. Model Training & Comparison] ── Cell 6: Ridge (Baseline) ──► LightGBM (Advanced, tinh chỉnh siêu tham số)
-       │                                   Bảng chỉ số so sánh 2 mô hình trên Validation
+       │                                   Bảng chỉ số và biểu đồ dự đoán so với thực tế trên Validation
        │                                   Có mô hình đã lưu và FORCE_RETRAIN = False ──► nạp từ file thay vì huấn luyện
        ▼
-[6. Save Model for Reuse] ── Cell 7: joblib (2 mô hình + bộ mã hóa + kết quả tinh chỉnh)
+[6. Save Model for Reuse] ── Cell 7: joblib lưu và nạp lại 2 mô hình + bộ mã hóa + kết quả tinh chỉnh
        │
        ▼
 [7. Explainability] ── Cell 8: Feature Importance
@@ -32,7 +32,7 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
 [8. Final Refit] ── Cell 9: Học lại LightGBM (bộ siêu tham số tốt nhất) trên Train + Validation
        │
        ▼
-[9. Evaluation] ── Cell 10: So sánh dự đoán với sales thật trên Validation, rồi trên Test
+[9. Evaluation] ── Cell 10: So sánh dự đoán với sales thật trên Test
                             (Ridge, LightGBM học trên Train, LightGBM học lại trên Train + Validation)
 ```
 
@@ -63,9 +63,9 @@ Cả 2 mô hình được huấn luyện trên `log1p(sales)` để tối ưu tr
 1. **Baseline Model**: Ridge Regression (`alpha=1.0`), kèm `StandardScaler` trong cùng pipeline. Mô hình tuyến tính đơn giản, làm mốc so sánh.
 2. **Advanced Model**: LightGBM Regressor, phương pháp Ensemble kiểu Boosting (nhiều cây quyết định xây nối tiếp, cây sau học phần sai số còn lại của các cây trước).
 3. **Tinh chỉnh siêu tham số**: Thử 4 tổ hợp `learning_rate` ∈ {0.05, 0.1} x `num_leaves` ∈ {31, 63}, giữ cố định `n_estimators=300`, `max_depth=10`; chọn tổ hợp có RMSLE thấp nhất trên Validation.
-4. **So sánh**: Chọn mô hình trên Validation (bảng chỉ số ở Cell 6). Cell 10 đặt dự đoán cạnh `sales` thật trên Validation, rồi trên Test, bằng bảng chỉ số và biểu đồ.
+4. **So sánh**: Chọn mô hình trên Validation ở Cell 6, bằng bảng chỉ số và biểu đồ dự đoán so với thực tế. Cell 10 chấm Test, đặt dự đoán cạnh `sales` thật bằng bảng chỉ số và biểu đồ.
 5. **Tham số và siêu tham số**: Siêu tham số do người dùng đặt trước khi huấn luyện (`alpha`, `learning_rate`, `num_leaves`, `n_estimators`, `max_depth`); tham số mô hình do mô hình tự học khi `fit` (hệ số `coef_`, `intercept_` của Ridge; ngưỡng chia nhánh và giá trị lá của từng cây LightGBM).
-6. **Học lại trên Train + Validation**: Cell 9 dùng `clone(model_lgbm)` để học lại LightGBM với cùng bộ siêu tham số trên Train + Validation (2013-02-13 đến 2017-07-30). Test vẫn không tham gia huấn luyện. Cell 10 chấm cả mô hình chỉ học trên Train và mô hình học lại trên Test; kết quả: RMSLE 0.4308 và 0.4348, học lại không cải thiện trên cửa sổ Test này.
+6. **Học lại trên Train + Validation**: Cell 9 dùng `clone(model_lgbm)` để học lại LightGBM với cùng bộ siêu tham số trên Train + Validation (2013-02-13 đến 2017-07-30). Test vẫn không tham gia huấn luyện. Cell 10 chấm cả mô hình chỉ học trên Train và mô hình học lại trên Test; kết quả: RMSLE 0.4175 và 0.4365, học lại không cải thiện trên cửa sổ Test này.
 
 ---
 

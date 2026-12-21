@@ -20,6 +20,7 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
        │                                       OrdinalEncoder (Fit on Train ──► Transform on Val/Test)
        ▼
 [5. Model Training & Comparison] ── Cell 6: Ridge (Baseline) ──► LightGBM (Advanced, tinh chỉnh siêu tham số)
+       │                                   So sánh dự đoán với thực tế trên Validation (bảng mẫu và biểu đồ)
        │                                   Có mô hình đã lưu và FORCE_RETRAIN = False ──► nạp từ file thay vì huấn luyện
        ▼
 [6. Save Model for Reuse] ── Cell 7: joblib (2 mô hình + bộ mã hóa + kết quả tinh chỉnh)

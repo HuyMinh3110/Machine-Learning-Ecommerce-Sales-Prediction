@@ -89,16 +89,17 @@ Lần chạy đầu tiên, notebook huấn luyện và sinh ra:
 * `models/lgbm_store_sales.pkl`: mô hình nâng cao LightGBM (bộ siêu tham số tốt nhất sau tinh chỉnh).
 * `models/ordinal_encoder.pkl`: bộ mã hóa biến phân loại, danh sách đặc trưng và mốc chia Train / Validation / Test.
 * `models/lgbm_tuning_results.pkl`: bảng kết quả tinh chỉnh siêu tham số LightGBM.
+* `models/lgbm_store_sales_full.pkl`: LightGBM cùng bộ siêu tham số tốt nhất, học lại trên Train + Validation (Cell 9).
 
 Việc huấn luyện hay nạp lại được điều khiển bằng cờ `FORCE_RETRAIN` ở Cell 1:
 
-| Đã có đủ file trong `models/`? | `FORCE_RETRAIN` | Hành vi ở Cell 6 và Cell 7 |
+| Đã có đủ file trong `models/`? | `FORCE_RETRAIN` | Hành vi ở Cell 6, Cell 7 và Cell 9 |
 |---|---|---|
 | Chưa | bất kỳ | Huấn luyện 2 mô hình và lưu ra file |
 | Có | `False` (mặc định) | Nạp 2 mô hình từ file, không huấn luyện, không ghi đè |
 | Có | `True` | Huấn luyện lại và ghi đè file cũ |
 
-Khi nạp, notebook tự kiểm tra danh sách đặc trưng, cách mã hóa và mốc chia tập đã lưu có khớp với dữ liệu hiện tại không; nếu không khớp sẽ tự huấn luyện lại. Khi demo chỉ cần để `FORCE_RETRAIN = False` và chọn **Run All**.
+Khi nạp, notebook tự kiểm tra danh sách đặc trưng, cách mã hóa và mốc chia tập đã lưu có khớp với dữ liệu hiện tại không; nếu không khớp sẽ tự huấn luyện lại. Mô hình Train + Validation ở Cell 9 được huấn luyện lại mỗi khi Cell 6 huấn luyện lại. Khi demo chỉ cần để `FORCE_RETRAIN = False` và chọn **Run All**.
 
 Lưu ý: mô hình dự đoán trên thang `log1p(sales)`, nên kết quả phải đổi ngược bằng `expm1` (hàm `predict_sales` trong Cell 6 đã làm việc này). Máy mới clone repo về chưa có thư mục `models/`, nên lần chạy đầu sẽ tự huấn luyện.
 
@@ -119,6 +120,7 @@ Lưu ý: mô hình dự đoán trên thang `log1p(sales)`, nên kết quả ph�
   * Mô hình cơ sở (Baseline): Ridge Regression, siêu tham số `alpha = 1.0`, kèm `StandardScaler`.
   * Mô hình nâng cao (Advanced): LightGBM Regressor, một phương pháp Ensemble kiểu Boosting.
 * **Tinh chỉnh siêu tham số**: Thử 4 tổ hợp `learning_rate` x `num_leaves` của LightGBM (giữ cố định `n_estimators = 300`, `max_depth = 10`), chọn tổ hợp có RMSLE thấp nhất trên tập Validation.
+* **Học lại trên Train + Validation**: Sau khi chốt siêu tham số, LightGBM được huấn luyện lại trên Train + Validation (đến 2017-07-30) để học cả 16 ngày liền kề tập Test. Tập Test chấm cả mô hình chỉ học trên Train và mô hình học lại, không dùng Test để chọn giữa hai mô hình.
 * **Tham số và siêu tham số**: Siêu tham số do người dùng đặt trước khi huấn luyện (`alpha`, `learning_rate`, `num_leaves`...); tham số mô hình do mô hình tự học khi `fit` (hệ số `coef_` của Ridge, ngưỡng chia nhánh và giá trị lá của các cây LightGBM).
 
 ---
@@ -150,15 +152,16 @@ So sánh cuối trên Test, đối chiếu dự đoán với `sales` thật:
 | Mô hình | RMSLE | RMSE | MAE | $R^2$ |
 |---|---|---|---|---|
 | Cơ sở (Ridge) | 0.5397 | 384.32 | 87.24 | 0.9052 |
-| Nâng cao (LightGBM) | 0.4308 | 259.00 | 74.59 | 0.9570 |
+| Nâng cao (LightGBM), học trên Train | 0.4308 | 259.00 | 74.59 | 0.9570 |
+| Nâng cao (LightGBM), học lại trên Train + Validation | 0.4348 | 267.38 | 76.95 | 0.9541 |
 
-LightGBM tốt hơn Ridge trên cả Validation và Test. Cell 9 vẽ biểu đồ dự đoán so với thực tế cho Validation trước, rồi cho Test.
+LightGBM tốt hơn Ridge trên cả Validation và Test. Học lại trên Train + Validation **không cải thiện** kết quả Test (RMSLE 0.4308 lên 0.4348, tăng khoảng 0.9%). 16 ngày Validation chỉ chiếm khoảng 1% dữ liệu huấn luyện, nên tác động của việc học thêm vốn nhỏ; mức chênh này có thể chỉ là dao động ngẫu nhiên. Notebook giữ cả hai mô hình để báo cáo, không đổi lựa chọn mô hình dựa trên kết quả Test. Cell 10 vẽ biểu đồ dự đoán so với thực tế cho Validation trước, rồi cho Test.
 
 ---
 
 ## 7. Hạn Chế
 * **Tập Test chỉ dùng để chấm điểm cuối**: Siêu tham số vẫn được chọn theo RMSLE trên Validation. Kết quả Test độc lập hơn Validation, nhưng chưa dùng time-series cross-validation.
 * **Lưới tinh chỉnh nhỏ**: Chỉ thử 4 tổ hợp siêu tham số để giữ thời gian chạy ngắn, chưa dùng early stopping hay tìm kiếm rộng hơn.
-* **Mô hình dự đoán tập Test chỉ học trên tập Train**: Chưa huấn luyện lại trên Train cộng Validation trước khi dự đoán Test.
+* **Học lại trên Train + Validation chưa có lợi**: Chỉ đo trên một cửa sổ Test 16 ngày, chênh lệch 0.9% có thể do dao động ngẫu nhiên. Cần kiểm định chéo theo thời gian (nhiều cửa sổ) để kết luận chắc chắn.
 * **Độ trễ tối thiểu 16 ngày**: Đảm bảo không rò rỉ dữ liệu nhưng bỏ qua thông tin của 15 ngày gần nhất, vốn thường có giá trị dự báo cao.
 * **Ngày lễ đơn giản hóa**: Chỉ dùng một cờ `is_holiday` theo ngày, chưa phân biệt ngày lễ quốc gia, vùng hay địa phương và chưa khớp theo thành phố của cửa hàng.

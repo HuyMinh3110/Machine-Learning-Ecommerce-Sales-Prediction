@@ -18,10 +18,10 @@ Machine-Learning-Ecommerce-Sales-Prediction/
 ├── docs/                      # Tài liệu thiết kế & Khai báo AI
 │   ├── define_problem.md      # Định nghĩa bài toán & Tiêu chí đánh giá
 │   ├── design.md              # Kiến trúc ML Pipeline & Chiến lược Time-series split
-│   └── AI_USAGE.md            # Khai báo mức độ sử dụng AI (Gemini Notebook, Cursor)
+│   └── AI_USAGE.md            # Khai báo mức độ sử dụng AI (Gemini Notebook, Cursor, Claude Code)
 ├── notebooks/                 # Jupyter Notebooks thực nghiệm
 │   └── 01_store_sales_pipeline.ipynb
-├── models/                    # 2 mô hình, bộ mã hóa và kết quả tinh chỉnh (.pkl), sinh ra khi chạy notebook (Đã bị .gitignore bỏ qua)
+├── models/                    # Ridge, LightGBM, LightGBM học lại trên Train + Validation, bộ mã hóa và kết quả tinh chỉnh (.pkl), sinh ra khi chạy notebook (Đã bị .gitignore bỏ qua)
 ├── submissions/               # Không còn dùng trong bài lab; giữ trong .gitignore nếu còn file cũ
 ├── .gitignore                 # File bỏ qua dữ liệu nặng & file rác
 ├── README.md                  # Hướng dẫn & Báo cáo tổng quan dự án
@@ -95,20 +95,20 @@ Việc huấn luyện hay nạp lại được điều khiển bằng cờ `FORC
 
 | Đã có đủ file trong `models/`? | `FORCE_RETRAIN` | Hành vi ở Cell 6, Cell 7 và Cell 9 |
 |---|---|---|
-| Chưa | bất kỳ | Huấn luyện 2 mô hình và lưu ra file |
-| Có | `False` (mặc định) | Nạp 2 mô hình từ file, không huấn luyện, không ghi đè |
-| Có | `True` | Huấn luyện lại và ghi đè file cũ |
+| Chưa | bất kỳ | Huấn luyện Ridge, LightGBM và LightGBM trên Train + Validation, rồi lưu ra file |
+| Có | `False` (mặc định) | Cell 6 nạp 2 mô hình từ file. Cell 9 nạp mô hình Train + Validation nếu file còn khớp; nếu thiếu hoặc lệch thì học lại mô hình này |
+| Có | `True` | Huấn luyện lại toàn bộ và ghi đè file cũ |
 
-Khi nạp, notebook tự kiểm tra danh sách đặc trưng, cách mã hóa và mốc chia tập đã lưu có khớp với dữ liệu hiện tại không; nếu không khớp sẽ tự huấn luyện lại. Mô hình Train + Validation ở Cell 9 được huấn luyện lại mỗi khi Cell 6 huấn luyện lại. Khi demo chỉ cần để `FORCE_RETRAIN = False` và chọn **Run All**.
+Khi nạp, notebook tự kiểm tra danh sách đặc trưng, cách mã hóa và mốc chia tập đã lưu có khớp với dữ liệu hiện tại không; nếu không khớp sẽ tự huấn luyện lại. Mô hình Train + Validation ở Cell 9 được huấn luyện lại mỗi khi Cell 6 huấn luyện lại, hoặc khi file `lgbm_store_sales_full.pkl` chưa có / không còn khớp. Khi demo chỉ cần để `FORCE_RETRAIN = False` và chọn **Run All**.
 
 Lưu ý: mô hình dự đoán trên thang `log1p(sales)`, nên kết quả phải đổi ngược bằng `expm1` (hàm `predict_sales` trong Cell 6 đã làm việc này). Máy mới clone repo về chưa có thư mục `models/`, nên lần chạy đầu sẽ tự huấn luyện.
 
 ---
 
 ## 4. Quy Trình Kỹ Thuật (ML Pipeline)
-* **Time-Series Split**: Tách từ `train.csv` **trước khi EDA & Preprocessing**. Train đến 2017-07-14, Validation 16 ngày (2017-07-15 đến 2017-07-30), Test 16 ngày cuối (2017-07-31 đến 2017-08-15). Cả 3 tập đều có `sales` thật. Không dùng `test.csv` Kaggle để chấm điểm vì file đó không có đáp án.
+* **Time-Series Split**: Tách từ `train.csv` **trước khi EDA & Preprocessing**. Train đến 2017-07-14, Validation 16 ngày (2017-07-15 đến 2017-07-30), Test 16 ngày cuối (2017-07-31 đến 2017-08-15). Cả 3 tập đều có `sales` thật. Validation dùng để chọn siêu tham số; sau khi chốt, Validation được gộp vào Train để học lại LightGBM trước khi đoán Test. Không dùng `test.csv` Kaggle để chấm điểm vì file đó không có đáp án.
 * **Fit/Transform strict rule**: `OrdinalEncoder` và `StandardScaler` (trong pipeline của Ridge) chỉ `fit` trên tập Train và `transform` sang Validation/Test.
-* **Gộp dữ liệu**: Thông tin cửa hàng (`stores.csv`), giá dầu (`oil.csv`, tự động tìm tên cột, điền khuyết bằng `.ffill().bfill()` trên lịch ngày liên tục) và cờ ngày lễ (`holidays_events.csv`).
+* **Gộp dữ liệu**: Thông tin cửa hàng (`stores.csv`), giá dầu (`oil.csv`, tự động tìm tên cột, điền khuyết bằng `.ffill().bfill()` trên lịch ngày liên tục) và cờ ngày lễ (`holidays_events.csv`). Ngày `Work Day` là ngày làm bù nên không gắn `is_holiday = 1`.
 * **Feature Engineering**:
   * Đặc trưng lịch: `year`, `month`, `day`, `dayofweek`, `is_weekend`.
   * Đặc trưng độ trễ (Lag): doanh số cùng cửa hàng, cùng danh mục cách đây 16, 21, 28 ngày.

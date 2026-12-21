@@ -13,7 +13,7 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
        ├──► [2. EDA (Train set only)] ── Cell 3
        │
        ▼
-[3. Data Merging & Integration] ── Cell 4: Gộp stores, oil, holidays
+[3. Data Merging & Integration] ── Cell 4: Gộp stores, oil, holidays; bỏ `Work Day` khỏi cờ `is_holiday`
        │
        ▼
 [4. Feature Engineering & Encoding] ── Cell 5: Date Features, Lag (>= 16 ngày), Rolling Windows,
@@ -42,8 +42,8 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
 * Không sử dụng Random Split (`train_test_split` ngẫu nhiên).
 * Bài lab lấy cả 3 tập từ `train.csv`, vì file này có `sales` thật. Vẫn giữ cửa sổ 16 ngày, nhưng lùi Train và Validation thêm 16 ngày so với cách chia kiểu cuộc thi:
   * **Train Set**: 2013-01-01 đến 2017-07-14.
-  * **Validation Set**: 16 ngày (2017-07-15 đến 2017-07-30), dùng để tinh chỉnh siêu tham số và chọn mô hình.
-  * **Test Set**: 16 ngày cuối (2017-07-31 đến 2017-08-15), dùng một lần để so dự đoán với `sales` thật.
+  * **Validation Set**: 16 ngày (2017-07-15 đến 2017-07-30). Ở Cell 6, tập này dùng để tinh chỉnh siêu tham số và chọn mô hình. Sau khi đã chốt, Cell 9 gộp Validation vào Train để học lại LightGBM trước khi đoán Test.
+  * **Test Set**: 16 ngày cuối (2017-07-31 đến 2017-08-15), dùng một lần để so dự đoán với `sales` thật. Test không tham gia huấn luyện.
 * `test.csv` của Kaggle (2017-08-16 đến 2017-08-31) không có `sales`, chỉ được đọc ở Cell 1 để giải thích dữ liệu gốc, không dùng để chấm điểm lab.
 
 ---
@@ -53,7 +53,7 @@ Dòng chảy dữ liệu tuân thủ nghiêm ngặt quy trình chuẩn, mỗi b�
 * **Lag features**: doanh số của cùng cửa hàng, cùng danh mục cách đây 16, 21 và 28 ngày.
 * **Rolling windows**: trung bình doanh số 7, 14, 28 ngày, tính trên chuỗi đã lùi 16 ngày.
 * **Giao dịch**: số giao dịch của cửa hàng cách đây 16 ngày (`transactions_lag_16`). Không dùng số giao dịch cùng ngày vì lúc dự báo liền 16 ngày thì chưa biết giao dịch của các ngày đang dự báo.
-* **Vì sao độ trễ tối thiểu là 16 ngày**: mỗi cửa sổ Validation và Test đều dự báo liền 16 ngày. `sales` thật chỉ dùng sau khi dự đoán để so sánh. Nếu dùng lag 1 hoặc lag 7, mô hình sẽ nhìn thấy doanh số bên trong cửa sổ đang dự báo. Với Validation, lag 16 chỉ trỏ về Train. Với Test, lag 16 chỉ trỏ về Train hoặc Validation.
+* **Vì sao độ trễ tối thiểu là 16 ngày**: mỗi cửa sổ Validation và Test đều dự báo liền 16 ngày. `sales` cùng ngày không được dùng làm đặc trưng của chính ngày đang dự báo. Nếu dùng lag 1 hoặc lag 7, mô hình sẽ nhìn thấy doanh số bên trong cửa sổ đang dự báo. Với Validation, lag 16 chỉ trỏ về Train. Với Test, lag 16 chỉ trỏ về Train hoặc Validation. `sales` của Validation sau đó được dùng làm nhãn khi học lại ở Cell 9; `sales` của Test chỉ dùng sau khi dự đoán để so sánh.
 * Doanh số và số giao dịch quá khứ được đưa về thang `log1p`, cùng thang với biến mục tiêu.
 
 ---
@@ -71,10 +71,10 @@ Cả 2 mô hình được huấn luyện trên `log1p(sales)` để tối ưu tr
 
 ## 5. Lưu trữ và Tái sử dụng Mô hình
 * Cell 7 lưu bằng `joblib` vào `models/`: `ridge_baseline.pkl`, `lgbm_store_sales.pkl`, `ordinal_encoder.pkl` (bộ mã hóa, `cat_cols`, `feature_cols`, mốc `val_start` và `test_start`), `lgbm_tuning_results.pkl`. Cell 9 lưu thêm `lgbm_store_sales_full.pkl` (mô hình học lại trên Train + Validation, kèm bộ siêu tham số, `feature_cols`, số dòng huấn luyện và mốc chia tập); mô hình này được học lại mỗi khi Cell 6 học lại.
-* Cờ `FORCE_RETRAIN` ở Cell 1 điều khiển Cell 6:
-  * Chưa có đủ file: huấn luyện và lưu.
-  * Có đủ file, `FORCE_RETRAIN = False`: nạp từ file, không huấn luyện, không ghi đè.
-  * `FORCE_RETRAIN = True`: huấn luyện lại và ghi đè.
+* Cờ `FORCE_RETRAIN` ở Cell 1 điều khiển Cell 6 và kéo theo Cell 9:
+  * Chưa có đủ file: huấn luyện Ridge, LightGBM, rồi LightGBM trên Train + Validation, và lưu ra file.
+  * Có đủ file, `FORCE_RETRAIN = False`: Cell 6 nạp 2 mô hình từ file. Cell 9 nạp `lgbm_store_sales_full.pkl` nếu siêu tham số, đặc trưng, số dòng và mốc chia tập còn khớp; nếu thiếu file hoặc không khớp thì học lại mô hình Train + Validation.
+  * `FORCE_RETRAIN = True`: huấn luyện lại toàn bộ và ghi đè.
 * Trước khi dùng mô hình đã nạp, notebook so sánh `feature_cols`, danh mục mã hóa và mốc chia tập đã lưu với dữ liệu hiện tại; nếu khác nhau thì tự huấn luyện lại.
 
 ---
@@ -82,7 +82,7 @@ Cả 2 mô hình được huấn luyện trên `log1p(sales)` để tối ưu tr
 ## 6. Rủi ro Kỹ thuật & Cách Giảm thiểu
 | Rủi ro | Ảnh hưởng | Cách giảm thiểu trong dự án |
 |---|---|---|
-| Rò rỉ dữ liệu qua thời gian | Kết quả Validation hoặc Test tốt giả | Tách Train/Validation/Test theo thời gian trước EDA; bộ mã hóa và chuẩn hóa chỉ `fit` trên Train; mọi đặc trưng doanh số quá khứ lùi tối thiểu 16 ngày; `sales` của Test chỉ dùng sau khi dự đoán |
+| Rò rỉ dữ liệu qua thời gian | Kết quả Validation hoặc Test tốt giả | Tách Train/Validation/Test theo thời gian trước EDA; bộ mã hóa và chuẩn hóa chỉ `fit` trên Train; mọi đặc trưng doanh số quá khứ lùi tối thiểu 16 ngày; `sales` Validation chỉ dùng để chọn mô hình, rồi mới làm nhãn khi học lại ở Cell 9; `sales` của Test chỉ dùng sau khi dự đoán |
 | Dữ liệu ngoại sinh không phủ cửa sổ dự báo | Thiếu giá trị đặc trưng khi dự báo | Giá dầu được điền khuyết trên lịch ngày liên tục; `transactions.csv` chỉ dùng dạng lùi 16 ngày |
 | Thiếu ngày trong chuỗi (không có dữ liệu ngày 25/12) | `shift` theo dòng có thể lệch ngày | Thiếu ngày chỉ làm độ trễ thực tế dài hơn 16 ngày, không bao giờ ngắn hơn, nên không gây rò rỉ |
 | Phân phối doanh số lệch mạnh, nhiều giá trị 0 | Mô hình tuyến tính ngoại suy sai, sai số lớn ở danh mục bán chạy | Huấn luyện trên `log1p(sales)`; đặc trưng doanh số quá khứ cũng đưa về thang `log1p`; giữ `sales = 0` là giá trị hợp lệ |
@@ -102,7 +102,7 @@ Cả 2 mô hình được huấn luyện trên `log1p(sales)` để tối ưu tr
 │   └── AI_USAGE.md            # Khai báo mức độ sử dụng AI
 ├── notebooks/                 # Jupyter Notebooks thực nghiệm
 │   └── 01_store_sales_pipeline.ipynb
-├── models/                    # 2 mô hình, bộ mã hóa, kết quả tinh chỉnh (Được thêm vào .gitignore)
+├── models/                    # Ridge, LightGBM, LightGBM học lại trên Train + Validation, bộ mã hóa, kết quả tinh chỉnh (Được thêm vào .gitignore)
 ├── submissions/               # Không còn dùng trong bài lab (Được thêm vào .gitignore)
 ├── .gitignore
 ├── README.md

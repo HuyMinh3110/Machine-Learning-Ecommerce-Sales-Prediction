@@ -28,7 +28,7 @@
 
 ### Phần AI sinh ra (AI Generated)
 * Khung mã nguồn nạp 7 file dữ liệu CSV thô từ thư mục `../data`.
-* Hàm gộp dữ liệu (`merge_data`) nối thông tin cửa hàng (`stores`), giá dầu (`oil`) và ngày lễ (`holidays_events`).
+* Hàm gộp dữ liệu (`merge_data`) nối thông tin cửa hàng (`stores`), giá dầu (`oil`) và ngày lễ (`holidays_events`). Ngày `Work Day` bị loại khỏi cờ `is_holiday` vì đó là ngày làm bù, không phải ngày nghỉ.
 * Code khởi tạo và huấn luyện 2 mô hình thực nghiệm: **Ridge Regression (Baseline)** và **LightGBM Regressor (Advanced)**.
 * Code tạo đặc trưng độ trễ (`shift`) và trung bình trượt (`rolling`) theo từng chuỗi cửa hàng - danh mục, đặc trưng `transactions_lag_16`.
 * Code tinh chỉnh siêu tham số LightGBM (4 tổ hợp `learning_rate` x `num_leaves`), tính thêm chỉ số $R^2$, cờ `FORCE_RETRAIN` để nạp lại mô hình đã lưu.
@@ -46,7 +46,7 @@
 * **Bổ sung giải thích dữ liệu và EDA:** In kích thước và vài dòng đầu của 7 bảng dữ liệu ở Cell 1; bổ sung tỷ lệ `sales = 0`, biểu đồ xu hướng doanh số theo ngày và doanh số trung bình theo thứ trong tuần ở Cell 3 (chỉ trên tập Train).
 * **Đồng bộ mã nguồn với tài liệu:** Rà soát để `README.md` và `design.md` mô tả đúng những gì notebook thực sự làm (Lag, Rolling, 2 mô hình, tinh chỉnh, $R^2$, hạn chế và rủi ro kỹ thuật).
 * **Chia lại tập cho bài lab:** Không dùng `test.csv` Kaggle để chấm điểm vì file đó không có `sales`. Lùi Train và Validation thêm 16 ngày, lấy 16 ngày cuối của `train.csv` làm Test có đáp án.
-* **Ràng buộc độ trễ tối thiểu 16 ngày cho đặc trưng Lag/Rolling:** Mỗi cửa sổ Validation và Test dự báo liền 16 ngày, nên mọi đặc trưng doanh số quá khứ phải lùi ít nhất 16 ngày; `sales` thật chỉ dùng sau khi dự đoán để so sánh.
+* **Ràng buộc độ trễ tối thiểu 16 ngày cho đặc trưng Lag/Rolling:** Mỗi cửa sổ Validation và Test dự báo liền 16 ngày, nên mọi đặc trưng doanh số quá khứ phải lùi ít nhất 16 ngày; `sales` cùng ngày không dùng làm đặc trưng của chính ngày đang dự báo. `sales` Validation được dùng làm nhãn khi học lại LightGBM ở Cell 9; `sales` Test chỉ dùng sau khi dự đoán để so sánh.
 * **Xử lý `transactions.csv`:** Không dùng số giao dịch cùng ngày; chỉ dùng số giao dịch cách đây 16 ngày.
 * **Cell 10:** So sánh dự đoán với thực tế trên Validation, rồi trên Test; không xuất `submission.csv`. Bỏ phần vẽ Validation bị lặp ở Cell 6, chỉ giữ bảng chỉ số ở Cell 6 và gộp hàm đánh giá thành `evaluate_on_split` dùng chung.
 * **Cell 9 - học lại trên Train + Validation:** Sau khi chốt siêu tham số trên Validation, học lại LightGBM trên Train + Validation và chấm cạnh mô hình chỉ học trên Train ở tập Test. Kết quả không cải thiện (RMSLE 0.4308 lên 0.4348); giữ cả hai trong báo cáo, không dùng Test để đổi lựa chọn mô hình.
@@ -62,6 +62,6 @@
 * **Kiểm tra dữ liệu sau khi gộp:** Xác nhận cột giá dầu không còn giá trị khuyết ở cả 3 tập Train, Validation và Test; xác nhận `sales = 0` được giữ nguyên, không bị xử lý như giá trị thiếu.
 * **Kiểm tra đặc trưng chuỗi thời gian:** Xác nhận tập Validation và Test không còn giá trị khuyết ở các cột lag/rolling, và mọi độ trễ đều lùi tối thiểu 16 ngày.
 * **Kiểm tra logic và chỉ số đánh giá (Metrics Audit):** Kiểm tra bảng so sánh (**RMSLE, RMSE, MAE, $R^2$**) giữa Ridge và LightGBM trên Validation và trên Test; LightGBM phải tốt hơn Baseline. Cell 10 phải có biểu đồ dự đoán so với thực tế cho cả hai tập.
-* **Kiểm tra cơ chế tái sử dụng mô hình:** Chạy thử đủ 3 trường hợp: chưa có thư mục `models/` (tự huấn luyện và lưu), đã có mô hình với `FORCE_RETRAIN = False` (nạp từ file, file không bị ghi đè, bảng so sánh giống hệt lần huấn luyện), và `FORCE_RETRAIN = True` (huấn luyện lại và ghi đè).
+* **Kiểm tra cơ chế tái sử dụng mô hình:** Chạy thử đủ 3 trường hợp: chưa có thư mục `models/` (tự huấn luyện Ridge, LightGBM và LightGBM Train + Validation, rồi lưu), đã có mô hình với `FORCE_RETRAIN = False` (nạp từ file, file không bị ghi đè nếu còn khớp, bảng so sánh giống hệt lần huấn luyện), và `FORCE_RETRAIN = True` (huấn luyện lại và ghi đè). Cell 9 phải nạp hoặc học lại `lgbm_store_sales_full.pkl`.
 * **Kiểm tra mô hình đã lưu và đánh giá Test:** Nạp lại mô hình từ file `.pkl` và dự đoán thử trên Validation; xác nhận Cell 10 so sánh được dự đoán với `sales` thật trên Test, không thiếu dự đoán và không có doanh số âm.
 * **Rà soát bảo mật và quy định Git (Security & Compliance Check):** Kiểm tra thư mục Git trước khi commit để đảm bảo không chứa file `.env`, API key, token cá nhân, dữ liệu thô hoặc file mô hình `.pkl` (`models/` nằm trong `.gitignore`).

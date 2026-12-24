@@ -3,7 +3,8 @@
 ## 1. Tổng quan & Ngữ cảnh Nghiệp vụ
 * **Tên dự án**: E-Commerce & Retail Store Sales Prediction (Machine Learning Lab 02)
 * **Lĩnh vực**: Thương mại điện tử / Quản lý chuỗi bán lẻ.
-* **Mục tiêu nghiệp vụ**: Dự đoán số lượng/doanh số bán hàng của các dòng sản phẩm tại các điểm bán. Giúp doanh nghiệp tối ưu hóa kế hoạch nhập hàng, quản lý kho bãi (tránh tồn kho quá hạn hoặc hết hàng) và hỗ trợ lập chiến dịch Marketing.
+* **Người dùng mục tiêu**: Quản lý cửa hàng, bộ phận nhập hàng và bộ phận marketing của chuỗi bán lẻ.
+* **Mục tiêu nghiệp vụ**: Dự đoán số lượng/doanh số bán hàng của các dòng sản phẩm tại các điểm bán. Hỗ trợ lập kế hoạch nhập hàng, quản lý kho bãi (tránh tồn kho quá hạn hoặc hết hàng) và hỗ trợ lập chiến dịch Marketing.
 
 ---
 
@@ -12,7 +13,7 @@
 * **Đầu vào (Input)**:
   * Lịch sử giao dịch bán hàng theo mốc thời gian (`date`, `store_nbr`, `family`, `onpromotion`).
   * Thông tin đặc trưng cửa hàng (`city`, `state`, `type`, `cluster`).
-  * Các biến vĩ mô & Sự kiện (`oil` - giá dầu, `holidays_events` - ngày lễ/sự kiện).
+  * Các biến vĩ mô & Sự kiện (`oil` - giá dầu cách đây 16 ngày, `holidays_events` - ngày lễ/sự kiện).
   * Lịch sử doanh số và số giao dịch (`transactions`) của chính cửa hàng/danh mục, lùi tối thiểu 16 ngày so với ngày cần dự báo.
 * **Đầu ra (Target Variable `y`)**: `sales` (Doanh số bán ra - biến số liên tục / Numerical Variable).
 * **Chia tập cho bài lab**: Train, Validation và Test đều lấy từ `train.csv`, nên cả 3 tập đều có `sales` thật. `test.csv` của cuộc thi Kaggle không có đáp án, không dùng để chấm điểm lab.
